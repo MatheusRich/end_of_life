@@ -8,7 +8,8 @@ RSpec.describe EndOfLife::CLI do
       it "scans for the specified product" do
         with_env GITHUB_TOKEN: "foo" do
           fake_github = instance_spy(Octokit::Client)
-          allow(fake_github).to receive(:search_code).and_return(double(total_count: 0, items: []))
+          allow(fake_github).to receive(:search_code).and_return(double(items: []))
+          allow(fake_github).to receive(:last_response).and_return(double(rels: {}))
           allow(Octokit::Client).to receive(:new).and_return(fake_github)
           cli.call(["scan", "ruby"])
 

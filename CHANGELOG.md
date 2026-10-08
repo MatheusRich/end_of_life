@@ -11,6 +11,11 @@
   transient error threw away the whole scan before.
 - [BUGFIX] Retry the batch request that `scan` sends, and wait between the
   tries. GitHub answers a 502 now and then, which ended the scan before.
+- [BUGFIX] Fail when the GitHub code search stops early. The search allows
+  30 requests each minute. A scan that reached that limit reported the
+  repositories it had read as a complete result.
+- Report that `scan` may miss repositories when the code search answers its
+  limit of 1000 results.
 - [BUGFIX] Report the status that GitHub answers, such as `401 - Bad
   credentials`. Some machines reported `wrong number of arguments` instead.
 

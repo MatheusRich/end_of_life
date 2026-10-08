@@ -108,6 +108,11 @@ Found 2 repositories using EOL Ruby (<= 3.1.7):
 > You can use the shorthand `eol` instead of `end_of_life` if your platform
 > supports symlinks.
 
+> [!NOTE]
+> The GitHub code search endpoint answers 1000 results at most for one query.
+> `scan` says so when it reaches that limit. Narrow the search with `--org` or
+> `--repo` to read a large account in parts.
+
 #### Options for `scan`
 
 There are some options to help you filter down the results:

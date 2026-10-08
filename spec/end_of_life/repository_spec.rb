@@ -91,6 +91,37 @@ RSpec.describe EndOfLife::Repository, vcr: "products-ruby" do
 
       expect(client).to have_received(:auto_paginate=).with(true)
     end
+
+    it "fails when GitHub stops the search early, rather than report a clean scan", :aggregate_failures do
+      stub_github_client(found: ["thoughtbot/paperclip", "thoughtbot/clearance"], more_pages: true)
+
+      result = search_with(user: "thoughtbot")
+
+      expect(result).to be_failed
+      expect(result.error).to include "stopped the search after 2 files"
+    end
+
+    it "reports the files it cannot reach when the search hits the limit of the endpoint", :capture_io do
+      stub_github_client(found: 1000.times.map { |i| "thoughtbot/repo-#{i}" })
+
+      search_with(user: "thoughtbot")
+
+      expect($stderr.string).to include "1000 matching files"
+    end
+
+    it "answers the repositories it reached when the search hits the limit of the endpoint", :capture_io do
+      stub_github_client(found: 1000.times.map { |i| "thoughtbot/repo-#{i}" })
+
+      expect(search_with(user: "thoughtbot").value.size).to eq 1000
+    end
+
+    it "reports nothing when the search stops one file short of the limit", :capture_io do
+      stub_github_client(found: 999.times.map { |i| "thoughtbot/repo-#{i}" })
+
+      search_with(user: "thoughtbot")
+
+      expect($stderr.string).to be_empty
+    end
   end
 
   describe ".fetch" do
@@ -290,12 +321,15 @@ RSpec.describe EndOfLife::Repository, vcr: "products-ruby" do
 
   attr_reader :graphql_queries
 
-  def stub_github_client(found: [], files: {}, archived: [], private_repos: [], unreadable: [], raw_files: {}, delay: nil, failed_batch: nil)
+  def stub_github_client(found: [], more_pages: false, files: {}, archived: [], private_repos: [], unreadable: [], raw_files: {}, delay: nil, failed_batch: nil)
     @graphql_queries = []
     client = Object.new
 
     allow(client).to receive(:search_code).and_return(
       OpenStruct.new(items: found.map { |name| OpenStruct.new(repository: OpenStruct.new(full_name: name)) })
+    )
+    allow(client).to receive(:last_response).and_return(
+      OpenStruct.new(rels: more_pages ? {next: OpenStruct.new} : {})
     )
     allow(client).to receive(:auto_paginate=).with(true)
     allow(client).to receive(:user).and_return(OpenStruct.new(login: "test_user"))
