@@ -1,5 +1,3 @@
-require "async"
-require "async/semaphore"
 require "json"
 require "octokit"
 
@@ -15,6 +13,12 @@ module EndOfLife
         @product = options[:product]
         @skip_archived = options[:skip_archived]
         @visibility = options[:visibility]
+
+        # The batches run on threads, and Spinel runs threads in parallel with
+        # no GVL, so a value built on first use would be built by several
+        # threads at once.
+        @file_aliases = build_file_aliases
+        @blob_fields = build_blob_fields
       end
 
       def call(full_names)
@@ -29,17 +33,23 @@ module EndOfLife
 
       private
 
-      attr_reader :github_client, :product, :skip_archived, :visibility
+      attr_reader :github_client, :product, :skip_archived, :visibility, :file_aliases, :blob_fields
 
+      # Each worker keeps its own results and the caller puts them in order,
+      # because a shared Array needs a lock under Spinel, which has no GVL.
       def fetch_in_batches(full_names)
-        Sync do
-          semaphore = Async::Semaphore.new(MAX_CONCURRENT_BATCHES)
+        batches = full_names.each_slice(BATCH_SIZE).to_a
+        workers = [batches.size, MAX_CONCURRENT_BATCHES].min
+        results = Array.new(batches.size)
 
-          full_names
-            .each_slice(BATCH_SIZE)
-            .map { |batch| semaphore.async { fetch(batch) } }
-            .map(&:wait)
+        threads = (0...workers).map do |worker|
+          Thread.new do
+            worker.step(batches.size - 1, workers).map { |index| [index, fetch(batches[index])] }
+          end
         end
+
+        threads.each { |thread| thread.value.each { |index, result| results[index] = result } }
+        results
       end
 
       def every_batch_failed?(results) = !results.empty? && results.none?
@@ -115,8 +125,8 @@ module EndOfLife
         nil
       end
 
-      def file_aliases
-        @file_aliases ||= product
+      def build_file_aliases
+        product
           .version_detector
           .relevant_files
           .each_with_index
@@ -143,8 +153,8 @@ module EndOfLife
         GRAPHQL
       end
 
-      def blob_fields
-        @blob_fields ||= file_aliases.map { |name, path|
+      def build_blob_fields
+        file_aliases.map { |name, path|
           "  #{name}: object(expression: #{"HEAD:#{path}".to_json}) { ... on Blob { isTruncated text } }"
         }.join("\n")
       end
