@@ -10,6 +10,6 @@ module EndOfLife
 
     private
 
-    def camelize(word) = Zeitwerk::Inflector.new.camelize(word, nil)
+    def camelize(word) = word.capitalize
   end
 end
