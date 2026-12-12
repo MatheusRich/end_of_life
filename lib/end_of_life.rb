@@ -40,6 +40,7 @@ require_relative "end_of_life/product/release"
 require_relative "end_of_life/repository/fetcher"
 require_relative "end_of_life/repository/search"
 require_relative "end_of_life/scanner/report"
+require_relative "end_of_life/table"
 require_relative "end_of_life/repository/search/query"
 
 module EndOfLife

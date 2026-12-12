@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- [BUGFIX] Print the full repository URL when a table is wider than the
+  terminal. The table turned on its side and cut the URL short before.
 - [BUGFIX] Fix `scan` failing with a 414 error on organizations with many repos
 - [BUGFIX] Read a version file in full when GitHub truncates it.
 - [BUGFIX] Ignore `.tool-versions` entries whose version is not a number, such

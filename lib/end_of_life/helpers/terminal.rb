@@ -1,6 +1,5 @@
 require "pastel"
 require "tty-spinner"
-require "tty-table"
 
 module EndOfLife
   module Helpers::Terminal
@@ -22,7 +21,7 @@ module EndOfLife
     end
 
     def table(...)
-      TTY::Table.new(...).render(:unicode, padding: [0, 1])
+      Table.new(...).render
     end
 
     def paint
